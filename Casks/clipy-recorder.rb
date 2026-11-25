@@ -1,9 +1,9 @@
 cask "clipy-recorder" do
   arch arm: "aarch64", intel: "x86_64"
 
-  version "1.1.82"
-  sha256 arm:   "6b5096acd6f100fa33477b337294985a8255e252807e563cff45b7ff8842278e",
-         intel: "dd8b3774a546028cc7867c3a0de376b4844a527f9465d4000f90c1ea7d5ba4d4"
+  version "1.1.84"
+  sha256 arm:   "6926129a2d0c8a2500bfc1d4103987e636ea9ed5d1bce6dde5f33e02c6e9c7cb",
+         intel: "6472a4f623df88c8eec136736ce25f32f680d8a5d0d593fdbb14993d160a03b4"
 
   url "https://cdn.clipy.online/desktop/stable/#{version}/Clipy_#{arch}.dmg"
   name "Clipy"
