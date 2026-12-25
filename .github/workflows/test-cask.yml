@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15, macos-15-intel]
+        os: [macos-15, macos-15-intel, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -22,8 +22,9 @@ jobs:
       - name: Put the cask in a homebrew/cask checkout
         run: |
           sw_vers; uname -m
-          brew update --quiet
-          brew tap --force homebrew/cask
+          T0="$(brew --repository)/Library/Taps/homebrew/homebrew-cask"
+          mkdir -p "$(dirname "$T0")"
+          [ -d "$T0" ] || git clone -q --depth 1 https://github.com/Homebrew/homebrew-cask "$T0"
           curl -fsS "https://clipy.online/api/releases/latest?channel=stable&platform=darwin-aarch64" | head -c 700; echo
           bash scripts/update-cask.sh candidate.rb "" || true
           T="$(brew --repository homebrew/cask)"
