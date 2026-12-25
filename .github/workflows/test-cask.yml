@@ -47,27 +47,35 @@ jobs:
           lipo -archs /Applications/Clipy.app/Contents/MacOS/*
       - name: open and see what it writes
         if: always()
+        timeout-minutes: 3
         run: |
-          touch /tmp/mark
-          open -a /Applications/Clipy.app; sleep 45
-          pgrep -fl Clipy || echo "not running"
-          find ~/Library ~/.config ~/Pictures ~/Movies ~/Documents -maxdepth 4 -newer /tmp/mark -iname '*clipy*' 2>/dev/null || true
-          echo "--- any clipy folder"
-          find ~ -maxdepth 6 -iname '*clipy*' -not -path '*/work/*' -not -path '*/Homebrew/*' 2>/dev/null || true
-          ls -la ~/Library/Application\ Support/Clipy 2>/dev/null || true
+          (open -a /Applications/Clipy.app > /tmp/open.log 2>&1 &)
+          sleep 40
+          cat /tmp/open.log; pgrep -fl Clipy || echo "not running"
+          L="$HOME/Library"
+          for d in "Application Support" Caches HTTPStorages Logs Preferences "Saved Application State" WebKit LaunchAgents Cookies "Group Containers" Containers; do
+            ls -d "$L/$d"/*[cC]lipy* 2>/dev/null || true
+          done
+          ls -A "$L/Application Support/Clipy" 2>/dev/null || true
       - name: uninstall
         if: always()
+        timeout-minutes: 4
         run: |
           brew uninstall --cask "$C"
           test ! -e /Applications/Clipy.app
           pgrep -fl Clipy || echo "quit cleanly"
       - name: reinstall, then zap
         if: always()
+        timeout-minutes: 8
         run: |
           brew install --cask "$C"
           brew uninstall --cask --zap "$C"
           echo "--- left after zap"
-          find ~ -maxdepth 6 -iname '*clipy*' -not -path '*/work/*' -not -path '*/Homebrew/*' 2>/dev/null || true
+          L="$HOME/Library"
+          for d in "Application Support" Caches HTTPStorages Logs Preferences "Saved Application State" WebKit LaunchAgents Cookies "Group Containers" Containers; do
+            ls -d "$L/$d"/*[cC]lipy* 2>/dev/null || true
+          done
+          echo done
       - name: audit strict online
         if: always()
         timeout-minutes: 8
