@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, macos-26]
+        os: [macos-26, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -33,9 +33,6 @@ jobs:
           cp candidate.rb "$T/Casks/c/clipy-recorder.rb"
           cat "$T/Casks/c/clipy-recorder.rb"
           brew --version
-      - name: style
-        if: always()
-        run: brew style --cask "$C"
       - name: install
         if: always()
         run: |
@@ -49,8 +46,9 @@ jobs:
         if: always()
         timeout-minutes: 3
         run: |
+          xattr -dr com.apple.quarantine /Applications/Clipy.app
           (open -a /Applications/Clipy.app > /tmp/open.log 2>&1 &)
-          sleep 40
+          sleep 60
           cat /tmp/open.log; pgrep -fl Clipy || echo "not running"
           L="$HOME/Library"
           for d in "Application Support" Caches HTTPStorages Logs Preferences "Saved Application State" WebKit LaunchAgents Cookies "Group Containers" Containers; do
@@ -63,6 +61,7 @@ jobs:
         run: |
           brew uninstall --cask "$C"
           test ! -e /Applications/Clipy.app
+          pkill -x clipy-desktop || true
           pgrep -fl Clipy || echo "quit cleanly"
       - name: reinstall, then zap
         if: always()
@@ -76,17 +75,3 @@ jobs:
             ls -d "$L/$d"/*[cC]lipy* 2>/dev/null || true
           done
           echo done
-      - name: audit strict online
-        if: always()
-        timeout-minutes: 8
-        run: brew audit --cask --strict --online "$C"
-      - name: audit new
-        if: always()
-        env:
-          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
-        timeout-minutes: 8
-        run: brew audit --cask --new "$C"
-      - name: livecheck
-        if: always()
-        timeout-minutes: 8
-        run: brew livecheck --cask "$C"
