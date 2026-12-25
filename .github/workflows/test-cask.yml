@@ -1,0 +1,78 @@
+name: Test cask on a Mac
+on:
+  push:
+    branches: [test/cask-on-mac]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      HOMEBREW_NO_INSTALL_FROM_API: 1
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      C: homebrew/cask/clipy-recorder
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the cask in a homebrew/cask checkout
+        run: |
+          sw_vers; uname -m
+          brew update --quiet
+          brew tap --force homebrew/cask
+          curl -fsS "https://clipy.online/api/releases/latest?channel=stable&platform=darwin-aarch64" | head -c 700; echo
+          bash scripts/update-cask.sh candidate.rb "" || true
+          T="$(brew --repository homebrew/cask)"
+          cp candidate.rb "$T/Casks/c/clipy-recorder.rb"
+          cat "$T/Casks/c/clipy-recorder.rb"
+          brew --version
+      - name: style
+        if: always()
+        run: brew style --cask "$C"
+      - name: audit strict online
+        if: always()
+        run: brew audit --cask --strict --online "$C"
+      - name: audit new
+        if: always()
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: brew audit --cask --new "$C"
+      - name: livecheck
+        if: always()
+        run: brew livecheck --cask "$C"
+      - name: install
+        if: always()
+        run: |
+          brew install --cask "$C"
+          spctl --assess --type execute --verbose=4 /Applications/Clipy.app
+          xcrun stapler validate /Applications/Clipy.app
+          defaults read /Applications/Clipy.app/Contents/Info CFBundleShortVersionString
+          defaults read /Applications/Clipy.app/Contents/Info LSMinimumSystemVersion
+          lipo -archs /Applications/Clipy.app/Contents/MacOS/*
+      - name: open and see what it writes
+        if: always()
+        run: |
+          touch /tmp/mark
+          open -a /Applications/Clipy.app; sleep 45
+          pgrep -fl Clipy || echo "not running"
+          find ~/Library ~/.config ~/Pictures ~/Movies ~/Documents -maxdepth 4 -newer /tmp/mark -iname '*clipy*' 2>/dev/null || true
+          echo "--- any clipy folder"
+          find ~ -maxdepth 6 -iname '*clipy*' -not -path '*/work/*' -not -path '*/Homebrew/*' 2>/dev/null || true
+          ls -la ~/Library/Application\ Support/Clipy 2>/dev/null || true
+      - name: uninstall
+        if: always()
+        run: |
+          brew uninstall --cask "$C"
+          test ! -e /Applications/Clipy.app
+          pgrep -fl Clipy || echo "quit cleanly"
+      - name: reinstall, then zap
+        if: always()
+        run: |
+          brew install --cask "$C"
+          brew uninstall --cask --zap "$C"
+          echo "--- left after zap"
+          find ~ -maxdepth 6 -iname '*clipy*' -not -path '*/work/*' -not -path '*/Homebrew/*' 2>/dev/null || true
