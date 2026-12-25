@@ -13,7 +13,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
-      HOMEBREW_NO_INSTALL_FROM_API: 1
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_ANALYTICS: 1
       C: homebrew/cask/clipy-recorder
@@ -34,17 +33,6 @@ jobs:
       - name: style
         if: always()
         run: brew style --cask "$C"
-      - name: audit strict online
-        if: always()
-        run: brew audit --cask --strict --online "$C"
-      - name: audit new
-        if: always()
-        env:
-          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
-        run: brew audit --cask --new "$C"
-      - name: livecheck
-        if: always()
-        run: brew livecheck --cask "$C"
       - name: install
         if: always()
         run: |
@@ -77,3 +65,17 @@ jobs:
           brew uninstall --cask --zap "$C"
           echo "--- left after zap"
           find ~ -maxdepth 6 -iname '*clipy*' -not -path '*/work/*' -not -path '*/Homebrew/*' 2>/dev/null || true
+      - name: audit strict online
+        if: always()
+        timeout-minutes: 8
+        run: brew audit --cask --strict --online "$C"
+      - name: audit new
+        if: always()
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        timeout-minutes: 8
+        run: brew audit --cask --new "$C"
+      - name: livecheck
+        if: always()
+        timeout-minutes: 8
+        run: brew livecheck --cask "$C"
