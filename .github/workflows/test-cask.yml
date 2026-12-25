@@ -13,6 +13,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
+      HOMEBREW_NO_INSTALL_FROM_API: 1
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_ANALYTICS: 1
       C: homebrew/cask/clipy-recorder
@@ -24,6 +25,8 @@ jobs:
           T0="$(brew --repository)/Library/Taps/homebrew/homebrew-cask"
           mkdir -p "$(dirname "$T0")"
           [ -d "$T0" ] || git clone -q --depth 1 https://github.com/Homebrew/homebrew-cask "$T0"
+          T1="$(brew --repository)/Library/Taps/homebrew/homebrew-core"
+          [ -d "$T1" ] || git clone -q --depth 1 https://github.com/Homebrew/homebrew-core "$T1"
           curl -fsS "https://clipy.online/api/releases/latest?channel=stable&platform=darwin-aarch64" | head -c 700; echo
           bash scripts/update-cask.sh candidate.rb "" || true
           T="$(brew --repository homebrew/cask)"
